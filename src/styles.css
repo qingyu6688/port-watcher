@@ -1,0 +1,363 @@
+:root {
+  --blue-bright: #4da3ff;
+  --blue-mid: #1f7aff;
+  --blue-deep: #155ec9;
+  --ink-text: #10213a;
+  --muted-text: #65758f;
+  --page-bg: #f4f8ff;
+  --surface: #ffffff;
+  --surface-soft: #f8fbff;
+  --line: #cfe2ff;
+  --line-strong: #9bc6ff;
+  color: var(--ink-text);
+  background: var(--page-bg);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 1080px;
+  min-height: 100vh;
+  background: var(--page-bg);
+}
+
+#root {
+  min-height: 100vh;
+}
+
+.appShell {
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 16% 12%, rgba(77, 163, 255, 0.22), transparent 28%),
+    linear-gradient(135deg, rgba(77, 163, 255, 0.16) 0%, rgba(31, 122, 255, 0.1) 44%, rgba(21, 94, 201, 0.06) 100%),
+    var(--page-bg);
+}
+
+.appShellDark {
+  background:
+    radial-gradient(circle at 18% 10%, rgba(77, 163, 255, 0.3), transparent 30%),
+    linear-gradient(135deg, rgba(77, 163, 255, 0.22) 0%, rgba(31, 122, 255, 0.16) 46%, rgba(21, 94, 201, 0.1) 100%),
+    var(--page-bg);
+}
+
+.appSider {
+  border-right: 1px solid rgba(31, 122, 255, 0.24);
+  background:
+    linear-gradient(180deg, rgba(77, 163, 255, 0.18) 0%, rgba(31, 122, 255, 0.1) 48%, rgba(21, 94, 201, 0.06) 100%),
+    #ffffff !important;
+}
+
+.appShellDark .appSider {
+  border-right-color: rgba(31, 122, 255, 0.28);
+  background:
+    linear-gradient(180deg, rgba(77, 163, 255, 0.24) 0%, rgba(31, 122, 255, 0.14) 48%, rgba(21, 94, 201, 0.08) 100%),
+    #ffffff !important;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 78px;
+  padding: 0 22px;
+  color: var(--blue-deep);
+}
+
+.appShellDark .brand {
+  color: var(--blue-deep);
+}
+
+.brand svg {
+  color: var(--blue-mid);
+  filter: drop-shadow(0 0 10px rgba(77, 163, 255, 0.32));
+}
+
+.brand strong {
+  display: block;
+  line-height: 22px;
+  font-size: 17px;
+}
+
+.brand span {
+  display: block;
+  line-height: 18px;
+  color: var(--blue-deep);
+  font-size: 12px;
+}
+
+.appSider .ant-menu {
+  background: transparent;
+  color: var(--blue-deep);
+}
+
+.appSider .ant-menu-item {
+  margin-inline: 12px;
+  width: calc(100% - 24px);
+  color: var(--blue-deep);
+}
+
+.appSider .ant-menu-item:hover {
+  color: var(--blue-deep) !important;
+  background: rgba(77, 163, 255, 0.16) !important;
+}
+
+.appSider .ant-menu-item-selected {
+  background: linear-gradient(90deg, rgba(77, 163, 255, 0.28), rgba(31, 122, 255, 0.16)) !important;
+  color: var(--blue-deep) !important;
+  box-shadow:
+    inset 3px 0 0 var(--blue-mid),
+    0 10px 22px rgba(31, 122, 255, 0.14);
+}
+
+.appHeader {
+  display: flex;
+  align-items: center;
+  height: 78px;
+  padding: 0 28px;
+  border-bottom: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.92);
+}
+
+.appShellDark .appHeader {
+  border-bottom-color: rgba(31, 122, 255, 0.24);
+  background: rgba(255, 255, 255, 0.94);
+}
+
+.appHeader h3.ant-typography {
+  margin: 0;
+  line-height: 30px;
+}
+
+.appContent {
+  padding: 24px 28px;
+}
+
+.pageStack,
+.drawerStack {
+  width: 100%;
+}
+
+.toolbar {
+  display: grid;
+  grid-template-columns: minmax(360px, 1fr) auto;
+  gap: 14px;
+  align-items: center;
+}
+
+.dashboardGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 18px;
+}
+
+.metricGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(140px, 1fr));
+  gap: 14px;
+}
+
+.metricPanel {
+  min-height: 116px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: linear-gradient(180deg, var(--surface) 0%, var(--surface-soft) 100%);
+  box-shadow: 0 12px 30px rgba(21, 94, 201, 0.08);
+}
+
+.appShellDark .metricPanel,
+.appShellDark .chartPanel,
+.appShellDark .formPanel,
+.appShellDark .settingsPanel {
+  border-color: rgba(31, 122, 255, 0.26);
+  background: linear-gradient(180deg, #ffffff 0%, rgba(77, 163, 255, 0.1) 100%);
+  box-shadow: 0 16px 34px rgba(21, 94, 201, 0.1);
+}
+
+.metricPanel span {
+  display: block;
+  color: var(--muted-text);
+  font-size: 13px;
+}
+
+.metricPanel strong {
+  display: block;
+  margin-top: 14px;
+  color: var(--ink-text);
+  font-size: 34px;
+  line-height: 38px;
+}
+
+.appShellDark .metricPanel span {
+  color: var(--blue-deep);
+}
+
+.appShellDark .metricPanel strong {
+  color: var(--blue-deep);
+}
+
+.metricPanel-blue {
+  border-top: 3px solid var(--blue-bright);
+}
+
+.metricPanel-teal {
+  border-top: 3px solid var(--blue-mid);
+}
+
+.metricPanel-orange {
+  border-top: 3px solid var(--blue-deep);
+}
+
+.metricPanel-purple {
+  border-top: 3px solid var(--blue-bright);
+}
+
+.chartPanel {
+  min-height: 232px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: linear-gradient(180deg, var(--surface) 0%, var(--surface-soft) 100%);
+  box-shadow: 0 12px 30px rgba(21, 94, 201, 0.08);
+}
+
+.panelTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #17365f;
+  font-weight: 600;
+}
+
+.appShellDark .panelTitle {
+  color: var(--blue-deep);
+}
+
+.portChart {
+  width: 100%;
+  height: 190px;
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.sectionHeader h4.ant-typography {
+  margin: 0 0 4px;
+}
+
+.formPanel,
+.settingsPanel {
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 12px 30px rgba(21, 94, 201, 0.06);
+}
+
+.protocolSelect {
+  width: 112px;
+}
+
+.noteInput {
+  width: 260px;
+}
+
+.settingsPage {
+  max-width: 860px;
+}
+
+.settingRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 18px 0;
+  border-bottom: 1px solid #dbe9ff;
+}
+
+.settingRow:first-child {
+  padding-top: 0;
+}
+
+.settingRow:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.settingRow .ant-typography {
+  display: block;
+}
+
+.intervalSelect {
+  width: 132px;
+}
+
+.commandLine {
+  max-height: 180px;
+  margin-bottom: 0 !important;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+
+.ant-table-wrapper {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 12px 30px rgba(21, 94, 201, 0.06);
+}
+
+.appShellDark .ant-table-wrapper {
+  border-color: rgba(31, 122, 255, 0.26);
+  background: #ffffff;
+}
+
+.ant-btn-primary {
+  box-shadow: 0 8px 20px rgba(31, 122, 255, 0.18);
+}
+
+.ant-input-affix-wrapper-focused,
+.ant-input-affix-wrapper:focus,
+.ant-input-focused,
+.ant-input:focus,
+.ant-select-focused .ant-select-selector {
+  box-shadow: 0 0 0 3px rgba(77, 163, 255, 0.16) !important;
+}
+
+.ant-table-thead > tr > th {
+  background: #edf5ff !important;
+  color: #17365f !important;
+}
+
+.appShellDark .ant-table-thead > tr > th {
+  background: rgba(77, 163, 255, 0.12) !important;
+  color: var(--blue-deep) !important;
+}
+
+.ant-table-row:hover > td {
+  background: #f2f8ff !important;
+}
+
+.appShellDark .ant-table-row:hover > td {
+  background: rgba(77, 163, 255, 0.12) !important;
+}
+
+@media (max-width: 1180px) {
+  .dashboardGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .metricGrid {
+    grid-template-columns: repeat(2, minmax(140px, 1fr));
+  }
+}
