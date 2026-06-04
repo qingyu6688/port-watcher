@@ -28,7 +28,7 @@ npm run tauri:build
 
 ```text
 src-tauri/target/release/port-watcher.exe
-src-tauri/target/release/bundle/nsis/端口监听工具_1.0.5_x64-setup.exe
+src-tauri/target/release/bundle/nsis/端口监听工具_1.0.6_x64-setup.exe
 ```
 
 ## 文档

@@ -37,7 +37,7 @@ src-tauri/target/release/port-watcher.exe
 安装程序输出在：
 
 ```text
-src-tauri/target/release/bundle/nsis/端口监听工具_1.0.5_x64-setup.exe
+src-tauri/target/release/bundle/nsis/端口监听工具_1.0.6_x64-setup.exe
 ```
 
 当前项目默认使用 NSIS 生成安装程序。MSI 需要 WiX 链路，中文路径和本机 WiX 环境更容易出问题，第一版先以 exe 安装程序为交付目标。

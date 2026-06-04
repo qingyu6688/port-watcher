@@ -42,6 +42,16 @@ pub struct ProcessDetail {
     creation_date: String,
 }
 
+#[derive(Debug, Clone)]
+struct NetstatRecord {
+    protocol: String,
+    local_address: String,
+    port: u16,
+    remote_address: String,
+    state: String,
+    pid: u32,
+}
+
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "PascalCase")]
 struct RawProcess {
@@ -54,7 +64,6 @@ struct RawProcess {
 
 #[tauri::command]
 pub fn scan_ports() -> Result<Vec<PortRecord>, String> {
-    let process_map = read_process_map().unwrap_or_default();
     let output = hidden_command("netstat")
         .args(["-ano"])
         .output()
@@ -65,23 +74,32 @@ pub fn scan_ports() -> Result<Vec<PortRecord>, String> {
     }
 
     let content = String::from_utf8_lossy(&output.stdout);
+    let mut raw_records = Vec::new();
+    let mut process_ids = HashSet::new();
+
+    for line in content.lines() {
+        if let Some(record) = parse_netstat_line(line) {
+            process_ids.insert(record.pid);
+            raw_records.push(record);
+        }
+    }
+
+    let process_map = read_process_map_for_pids(&process_ids).unwrap_or_default();
     let mut records = Vec::new();
     let mut seen = HashSet::new();
 
-    for line in content.lines() {
-        if let Some(record) = parse_netstat_line(line, &process_map) {
-            let key = format!(
-                "{}-{}-{}-{}-{}",
-                record.protocol,
-                record.local_address,
-                record.remote_address,
-                record.state,
-                record.pid
-            );
+    for raw_record in raw_records {
+        let key = format!(
+            "{}-{}-{}-{}-{}",
+            raw_record.protocol,
+            raw_record.local_address,
+            raw_record.remote_address,
+            raw_record.state,
+            raw_record.pid
+        );
 
-            if seen.insert(key) {
-                records.push(record);
-            }
+        if seen.insert(key) {
+            records.push(build_record(raw_record, &process_map));
         }
     }
 
@@ -101,7 +119,7 @@ pub fn get_process_detail(pid: u32) -> Result<ProcessDetail, String> {
         return Err("PID 无效".to_string());
     }
 
-    let process_map = read_process_map().unwrap_or_default();
+    let process_map = read_process_map_for_pids(&HashSet::from([pid])).unwrap_or_default();
     let process = process_map.get(&pid);
     let path = resolve_process_path(pid, process);
     let name = resolve_process_name(process, path.as_deref());
@@ -145,7 +163,7 @@ pub fn kill_process(pid: u32) -> Result<(), String> {
     })
 }
 
-fn parse_netstat_line(line: &str, process_map: &HashMap<u32, RawProcess>) -> Option<PortRecord> {
+fn parse_netstat_line(line: &str) -> Option<NetstatRecord> {
     let trimmed = line.trim();
 
     if !(trimmed.starts_with("TCP") || trimmed.starts_with("UDP")) {
@@ -156,13 +174,13 @@ fn parse_netstat_line(line: &str, process_map: &HashMap<u32, RawProcess>) -> Opt
     let protocol = parts.first()?.to_string();
 
     match protocol.as_str() {
-        "TCP" => parse_tcp_line(&parts, process_map),
-        "UDP" => parse_udp_line(&parts, process_map),
+        "TCP" => parse_tcp_line(&parts),
+        "UDP" => parse_udp_line(&parts),
         _ => None,
     }
 }
 
-fn parse_tcp_line(parts: &[&str], process_map: &HashMap<u32, RawProcess>) -> Option<PortRecord> {
+fn parse_tcp_line(parts: &[&str]) -> Option<NetstatRecord> {
     if parts.len() < 5 {
         return None;
     }
@@ -173,18 +191,17 @@ fn parse_tcp_line(parts: &[&str], process_map: &HashMap<u32, RawProcess>) -> Opt
     let pid = parts[4].parse::<u32>().ok()?;
     let port = parse_port(&local_address)?;
 
-    Some(build_record(
-        "TCP",
+    Some(NetstatRecord {
+        protocol: "TCP".to_string(),
         local_address,
         port,
         remote_address,
         state,
         pid,
-        process_map,
-    ))
+    })
 }
 
-fn parse_udp_line(parts: &[&str], process_map: &HashMap<u32, RawProcess>) -> Option<PortRecord> {
+fn parse_udp_line(parts: &[&str]) -> Option<NetstatRecord> {
     if parts.len() < 4 {
         return None;
     }
@@ -194,37 +211,28 @@ fn parse_udp_line(parts: &[&str], process_map: &HashMap<u32, RawProcess>) -> Opt
     let pid = parts[3].parse::<u32>().ok()?;
     let port = parse_port(&local_address)?;
 
-    Some(build_record(
-        "UDP",
+    Some(NetstatRecord {
+        protocol: "UDP".to_string(),
         local_address,
         port,
         remote_address,
-        "LISTENING".to_string(),
+        state: "LISTENING".to_string(),
         pid,
-        process_map,
-    ))
+    })
 }
 
-fn build_record(
-    protocol: &str,
-    local_address: String,
-    port: u16,
-    remote_address: String,
-    state: String,
-    pid: u32,
-    process_map: &HashMap<u32, RawProcess>,
-) -> PortRecord {
-    let process = process_map.get(&pid);
-    let process_path = resolve_process_path(pid, process);
+fn build_record(raw_record: NetstatRecord, process_map: &HashMap<u32, RawProcess>) -> PortRecord {
+    let process = process_map.get(&raw_record.pid);
+    let process_path = resolve_process_path(raw_record.pid, process);
     let process_name = resolve_process_name(process, process_path.as_deref());
 
     PortRecord {
-        protocol: protocol.to_string(),
-        local_address,
-        port,
-        remote_address,
-        state,
-        pid,
+        protocol: raw_record.protocol,
+        local_address: raw_record.local_address,
+        port: raw_record.port,
+        remote_address: raw_record.remote_address,
+        state: raw_record.state,
+        pid: raw_record.pid,
         process_name,
         process_path: process_path.unwrap_or_default(),
     }
@@ -235,17 +243,66 @@ fn parse_port(address: &str) -> Option<u16> {
     part.parse::<u16>().ok()
 }
 
-fn read_process_map() -> Result<HashMap<u32, RawProcess>, String> {
-    let script = r#"
+fn read_process_map_for_pids(
+    process_ids: &HashSet<u32>,
+) -> Result<HashMap<u32, RawProcess>, String> {
+    if process_ids.is_empty() {
+        return Ok(HashMap::new());
+    }
+
+    let pid_list = process_ids
+        .iter()
+        .map(u32::to_string)
+        .collect::<Vec<String>>()
+        .join(",");
+
+    let script = format!(
+        r#"
 $OutputEncoding = [System.Text.UTF8Encoding]::new()
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new()
+$processIds = @({pid_list})
 Get-CimInstance Win32_Process |
-  Select-Object ProcessId,Name,ExecutablePath,CommandLine,CreationDate |
+  Where-Object {{ $processIds -contains [int]$_.ProcessId }} |
+  ForEach-Object {{
+    $path = $_.ExecutablePath
+    $process = $null
+
+    if ([string]::IsNullOrWhiteSpace($path)) {{
+      try {{
+        $process = Get-Process -Id $_.ProcessId -ErrorAction Stop
+        $path = $process.Path
+      }} catch {{}}
+    }}
+
+    if ([string]::IsNullOrWhiteSpace($path)) {{
+      try {{
+        if ($null -eq $process) {{
+          $process = Get-Process -Id $_.ProcessId -ErrorAction Stop
+        }}
+        $path = $process.MainModule.FileName
+      }} catch {{}}
+    }}
+
+    [PSCustomObject]@{{
+      ProcessId = $_.ProcessId
+      Name = $_.Name
+      ExecutablePath = $path
+      CommandLine = $_.CommandLine
+      CreationDate = $_.CreationDate
+    }}
+  }} |
   ConvertTo-Json -Compress
-"#;
+"#
+    );
 
     let output = hidden_command("powershell")
-        .args(["-NoProfile", "-Command", script])
+        .args([
+            "-NoProfile",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-Command",
+            &script,
+        ])
         .output()
         .map_err(|error| format!("无法读取进程列表：{error}"))?;
 
@@ -274,9 +331,28 @@ Get-CimInstance Win32_Process |
 }
 
 fn resolve_process_path(pid: u32, process: Option<&RawProcess>) -> Option<String> {
-    process
+    query_process_path(pid)
+        .or_else(|| process.and_then(|item| clean_optional_string(item.executable_path.clone())))
+        .or_else(|| unreadable_process_path_message(pid, process))
+}
+
+fn unreadable_process_path_message(pid: u32, process: Option<&RawProcess>) -> Option<String> {
+    if pid == 0 {
+        return Some("系统空闲进程，无可执行文件路径".to_string());
+    }
+
+    if pid == 4 {
+        return Some("System 系统进程，无普通可执行文件路径".to_string());
+    }
+
+    let name = process
         .and_then(|item| clean_optional_string(item.executable_path.clone()))
-        .or_else(|| query_process_path(pid))
+        .or_else(|| process.and_then(|item| clean_optional_string(item.name.clone())));
+
+    Some(match name {
+        Some(value) => format!("{value} 路径受系统保护或权限不足，建议以管理员身份运行"),
+        None => format!("PID {pid} 路径无法直接读取，可能已退出、受系统保护或权限不足"),
+    })
 }
 
 fn resolve_process_name(process: Option<&RawProcess>, path: Option<&str>) -> String {
@@ -293,6 +369,10 @@ fn clean_optional_string(value: Option<String>) -> Option<String> {
 }
 
 fn process_name_from_path(path: &str) -> Option<String> {
+    if !(path.contains('\\') || path.contains('/')) {
+        return None;
+    }
+
     Path::new(path)
         .file_name()
         .and_then(|name| name.to_str())
@@ -341,7 +421,7 @@ fn hidden_command(program: &str) -> Command {
 
 #[cfg(test)]
 mod tests {
-    use super::{parse_port, process_name_from_path};
+    use super::{parse_netstat_line, parse_port, process_name_from_path};
 
     #[test]
     fn parse_ipv4_port() {
@@ -359,5 +439,32 @@ mod tests {
             process_name_from_path("C:\\Windows\\System32\\notepad.exe"),
             Some("notepad.exe".to_string())
         );
+    }
+
+    #[test]
+    fn parse_tcp_netstat_line() {
+        let record = parse_netstat_line("TCP    0.0.0.0:3306    0.0.0.0:0    LISTENING    7680")
+            .expect("应解析 TCP 监听记录");
+
+        assert_eq!(record.protocol, "TCP");
+        assert_eq!(record.port, 3306);
+        assert_eq!(record.pid, 7680);
+    }
+
+    #[test]
+    fn parse_udp_netstat_line() {
+        let record =
+            parse_netstat_line("UDP    0.0.0.0:5353    *:*    1024").expect("应解析 UDP 记录");
+
+        assert_eq!(record.protocol, "UDP");
+        assert_eq!(record.port, 5353);
+        assert_eq!(record.pid, 1024);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn read_current_process_path_with_windows_api() {
+        let path = super::query_process_path(std::process::id()).expect("应读取当前进程路径");
+        assert!(path.to_lowercase().ends_with(".exe"));
     }
 }

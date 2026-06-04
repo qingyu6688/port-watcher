@@ -1,6 +1,6 @@
 [package]
 name = "port-watcher"
-version = "1.0.5"
+version = "1.0.6"
 description = "Windows 本机端口监听工具"
 authors = ["maorongkang@gmail.com"]
 edition = "2021"
